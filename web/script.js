@@ -4,7 +4,20 @@ let datos = [];
 let graficaLagrange = null;
 let graficaSpline = null;
 let graficaBiseccion = null;
+let graficaDerivada = null;
+let graficaTrapecio = null;
+let graficaSimpson = null;
+let graficaEuler = null;
+let graficaRk4 = null;
 let splinesActuales = [];
+
+const COLORES = {
+  guinda: "#e11d48",
+  guindaSuave: "rgba(225, 29, 72, 0.14)",
+  dorado: "#c69a2b",
+  marino: "#1c2b3a",
+  verde: "#059669"
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,7 +27,6 @@ function numero(v) {
 
   let s = String(v).trim().replace(/\s/g, "");
 
-  // Admite números decimales con coma, por ejemplo 1,25.
   if (s.includes(",") && !s.includes(".")) s = s.replace(",", ".");
   else if (s.includes(",") && s.includes(".")) s = s.replace(/,/g, "");
 
@@ -28,29 +40,145 @@ function fmt(v, dec = 6) {
 
 function mensaje(id, texto, error = false) {
   const el = $(id);
+  if (!el) return;
   el.textContent = texto;
   el.classList.toggle("error", error);
+  if (error) el.classList.remove("success");
 }
 
-function limpiarResultados() {
-  ["resultadoLagrange", "resultadoSpline", "resultadoBiseccion",
-   "polinomioLagrange", "polinomiosSpline"].forEach(id => {
-    $(id).replaceChildren();
+/* =========================================================
+   MEJORA VISUAL AUTOMÁTICA: ETIQUETAS EN CADA CAJA Y TABLA X/Y
+   ========================================================= */
+function inicializarEtiquetasYTabla() {
+  const etiquetas = {
+    tiempoLagrange: "Tiempo t a evaluar",
+    tiempoSpline: "Tiempo t a evaluar",
+    intervaloBiseccion: "Intervalo [t₀, t₁]",
+    frecuenciaObjetivo: "Frecuencia objetivo (Hz)",
+    toleranciaBiseccion: "Tolerancia",
+    tiempoDerivada: "Tiempo t a evaluar",
+    pasoDerivada: "Paso h",
+    trapecioA: "Límite inferior (a)",
+    trapecioB: "Límite superior (b)",
+    trapecioN: "Subintervalos (n)",
+    simpsonA: "Límite inferior (a)",
+    simpsonB: "Límite superior (b)",
+    simpsonN: "Subintervalos par (n)",
+    eulerFuncion: "Ecuación dy/dt = f(t, y)",
+    eulerT0: "Tiempo inicial (t₀)",
+    eulerY0: "Valor inicial (y₀)",
+    eulerTmax: "Tiempo final (t_max)",
+    eulerH: "Tamaño de paso (h)",
+    rk4Funcion: "Ecuación dy/dt = f(t, y)",
+    rk4T0: "Tiempo inicial (t₀)",
+    rk4Y0: "Valor inicial (y₀)",
+    rk4Tmax: "Tiempo final (t_max)",
+    rk4H: "Tamaño de paso (h)"
+  };
+
+  Object.entries(etiquetas).forEach(([id, texto]) => {
+    const input = $(id);
+    if (!input || input.dataset.conEtiqueta) return;
+    input.dataset.conEtiqueta = "1";
+
+    const grupo = document.createElement("div");
+    grupo.style.display = "flex";
+    grupo.style.flexDirection = "column";
+    grupo.style.alignItems = "flex-start";
+    grupo.style.gap = "4px";
+
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = texto;
+    label.style.fontSize = "0.78rem";
+    label.style.fontWeight = "600";
+    label.style.color = "#475569";
+
+    input.parentNode.insertBefore(grupo, input);
+    grupo.appendChild(label);
+    grupo.appendChild(input);
   });
 
-  $("tablaIteraciones").innerHTML =
-    '<tr><td colspan="6" class="empty">Aún no se ha ejecutado bisección.</td></tr>';
+  // Alinea los botones de calcular con las cajitas con etiqueta
+  document.querySelectorAll(".calc-controls").forEach(contenedor => {
+    contenedor.style.alignItems = "flex-end";
+  });
 
-  destruirGrafica("graficaLagrange");
-  destruirGrafica("graficaSpline");
-  destruirGrafica("graficaBiseccion");
+  // Prepara la tabla de datos cargados (X, Y) visible al subir Excel
+  const cuerpo = $("cuerpoTabla");
+  if (cuerpo) {
+    const tabla = cuerpo.closest("table");
+    if (tabla && !tabla.dataset.preparada) {
+      tabla.dataset.preparada = "1";
+      tabla.classList.remove("hidden");
+
+      const wrap = document.createElement("div");
+      wrap.id = "contenedorTablaExcel";
+      wrap.className = "table-wrap hidden";
+      wrap.style.maxWidth = "740px";
+      wrap.style.margin = "14px auto 0 auto";
+
+      const thead = document.createElement("thead");
+      thead.innerHTML = `
+        <tr>
+          <th colspan="3" style="background:#e2e8f0; color:#0f172a; font-size:0.92rem;">Datos Cargados (X = Tiempo, Y = Frecuencia)</th>
+        </tr>
+        <tr>
+          <th>#</th>
+          <th>X (Tiempo)</th>
+          <th>Y (Frecuencia)</th>
+        </tr>
+      `;
+      tabla.insertBefore(thead, cuerpo);
+
+      tabla.parentNode.insertBefore(wrap, tabla);
+      wrap.appendChild(tabla);
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", inicializarEtiquetasYTabla);
+
+function limpiarResultados() {
+  [
+    "resultadoLagrange", "resultadoSpline", "resultadoBiseccion",
+    "resultadoDerivada", "resultadoTrapecio", "resultadoSimpson",
+    "resultadoEuler", "resultadoRk4",
+    "polinomioLagrange", "polinomiosSpline"
+  ].forEach(id => {
+    if ($(id)) $(id).replaceChildren();
+  });
+
+  if ($("tablaIteraciones")) {
+    $("tablaIteraciones").innerHTML =
+      '<tr><td colspan="6" class="empty">Aún no se ha ejecutado bisección.</td></tr>';
+  }
+  if ($("tablaEuler")) {
+    $("tablaEuler").innerHTML =
+      '<tr><td colspan="3" class="empty">Aún no se ha ejecutado el cálculo.</td></tr>';
+  }
+  if ($("tablaRk4")) {
+    $("tablaRk4").innerHTML =
+      '<tr><td colspan="3" class="empty">Aún no se ha ejecutado el cálculo.</td></tr>';
+  }
+
+  [
+    "graficaLagrange", "graficaSpline", "graficaBiseccion",
+    "graficaDerivada", "graficaTrapecio", "graficaSimpson",
+    "graficaEuler", "graficaRk4"
+  ].forEach(destruirGrafica);
 }
 
 function destruirGrafica(id) {
   const mapa = {
-    graficaLagrange: graficaLagrange,
-    graficaSpline: graficaSpline,
-    graficaBiseccion: graficaBiseccion
+    graficaLagrange,
+    graficaSpline,
+    graficaBiseccion,
+    graficaDerivada,
+    graficaTrapecio,
+    graficaSimpson,
+    graficaEuler,
+    graficaRk4
   };
 
   if (mapa[id]) mapa[id].destroy();
@@ -58,6 +186,11 @@ function destruirGrafica(id) {
   if (id === "graficaLagrange") graficaLagrange = null;
   if (id === "graficaSpline") graficaSpline = null;
   if (id === "graficaBiseccion") graficaBiseccion = null;
+  if (id === "graficaDerivada") graficaDerivada = null;
+  if (id === "graficaTrapecio") graficaTrapecio = null;
+  if (id === "graficaSimpson") graficaSimpson = null;
+  if (id === "graficaEuler") graficaEuler = null;
+  if (id === "graficaRk4") graficaRk4 = null;
 }
 
 function validarDatos(lista) {
@@ -67,7 +200,7 @@ function validarDatos(lista) {
 
   for (const p of lista) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
-      throw new Error("Hay valores vacíos o no numéricos en el Excel.");
+      throw new Error("Hay valores vacíos o no numéricos en el archivo.");
     }
   }
 
@@ -88,11 +221,11 @@ function detectarColumnas(fila) {
   const nombres = fila.map(v => String(v ?? "").trim().toLowerCase());
 
   const idxTiempo = nombres.findIndex(s =>
-    /tiempo|time|segundo|seconds|seg\b|^t$/.test(s)
+    /tiempo|time|segundo|seconds|seg\b|^t$|^x$/.test(s)
   );
 
   const idxFrecuencia = nombres.findIndex(s =>
-    /frecuencia|frequency|freq|hz|hertz/.test(s)
+    /frecuencia|frequency|freq|hz|hertz|^y$/.test(s)
   );
 
   if (idxTiempo >= 0 && idxFrecuencia >= 0 && idxTiempo !== idxFrecuencia) {
@@ -103,6 +236,7 @@ function detectarColumnas(fila) {
 }
 
 $("cargarExcel").addEventListener("click", async () => {
+  inicializarEtiquetasYTabla();
   const archivo = $("archivoExcel").files[0];
 
   if (!archivo) {
@@ -153,12 +287,11 @@ $("cargarExcel").addEventListener("click", async () => {
       const x = numero(fila[columnas.idxTiempo]);
       const y = numero(fila[columnas.idxFrecuencia]);
 
-      // Ignorar filas completamente vacías.
       if (Number.isNaN(x) && Number.isNaN(y)) continue;
 
       if (!Number.isFinite(x) || !Number.isFinite(y)) {
         throw new Error(
-          `La fila ${i + 1} no tiene un tiempo y una frecuencia válidos.`
+          `La fila ${i + 1} no tiene valores numéricos válidos en X e Y.`
         );
       }
 
@@ -175,7 +308,7 @@ $("cargarExcel").addEventListener("click", async () => {
 
     mensaje(
       "estadoArchivo",
-      `Archivo "${archivo.name}" cargado correctamente. Se encontraron ${datos.length} puntos.`,
+      `Archivo "${archivo.name}" cargado correctamente (${datos.length} puntos X, Y).`,
       false
     );
     $("estadoArchivo").classList.add("success");
@@ -183,18 +316,19 @@ $("cargarExcel").addEventListener("click", async () => {
     datos = [];
     mostrarDatos();
     prepararIntervalos();
-    $("resumenDatos").classList.add("hidden");
+    if ($("contenedorTablaExcel")) $("contenedorTablaExcel").classList.add("hidden");
     mensaje("estadoArchivo", e.message || "No se pudo leer el archivo.", true);
   }
 });
 
 function mostrarDatos() {
   const cuerpo = $("cuerpoTabla");
+  const wrap = $("contenedorTablaExcel");
+  if (!cuerpo) return;
   cuerpo.replaceChildren();
 
   if (!datos.length) {
-    cuerpo.innerHTML =
-      '<tr><td colspan="3" class="empty">Carga un archivo para ver los datos.</td></tr>';
+    if (wrap) wrap.classList.add("hidden");
     return;
   }
 
@@ -208,16 +342,19 @@ function mostrarDatos() {
     cuerpo.appendChild(tr);
   });
 
-  $("resumenDatos").classList.remove("hidden");
-  $("cantidadPuntos").textContent = datos.length;
-  $("tiempoMinimo").textContent = fmt(datos[0].x);
-  $("tiempoMaximo").textContent = fmt(datos[datos.length - 1].x);
+  if (wrap) wrap.classList.remove("hidden");
+  if ($("cantidadPuntos")) $("cantidadPuntos").textContent = datos.length;
+  if ($("tiempoMinimo")) $("tiempoMinimo").textContent = fmt(datos[0].x);
+  if ($("tiempoMaximo")) $("tiempoMaximo").textContent = fmt(datos[datos.length - 1].x);
 }
 
 document.querySelectorAll(".method-card").forEach(boton => {
   boton.addEventListener("click", () => {
-    if (!datos.length) {
-      mensaje("estadoArchivo", "Primero debes cargar un Excel con tiempo y frecuencia.", true);
+    inicializarEtiquetasYTabla();
+    const metodo = boton.dataset.metodo;
+
+    if (!datos.length && metodo !== "euler" && metodo !== "rk4") {
+      mensaje("estadoArchivo", "Primero debes cargar un Excel con datos X e Y.", true);
       return;
     }
 
@@ -229,17 +366,40 @@ document.querySelectorAll(".method-card").forEach(boton => {
     const panel = {
       lagrange: "panelLagrange",
       splines: "panelSplines",
-      biseccion: "panelBiseccion"
-    }[boton.dataset.metodo];
+      biseccion: "panelBiseccion",
+      derivada: "panelDerivada",
+      trapecio: "panelTrapecio",
+      simpson: "panelSimpson",
+      euler: "panelEuler",
+      rk4: "panelRk4"
+    }[metodo];
 
     $(panel).classList.remove("hidden");
 
-    if (boton.dataset.metodo === "lagrange") ejecutarLagrange();
-    if (boton.dataset.metodo === "splines") ejecutarSplines();
-    if (boton.dataset.metodo === "biseccion") {
+    if (metodo === "lagrange") ejecutarLagrange();
+    if (metodo === "splines") ejecutarSplines();
+    if (metodo === "biseccion") {
       construirSplines();
       dibujarGraficaBiseccion(null);
     }
+    if (metodo === "derivada") {
+      construirSplines();
+      ejecutarDerivada();
+    }
+    if (metodo === "trapecio") {
+      construirSplines();
+      if (!$("trapecioA").value) $("trapecioA").value = datos[0].x;
+      if (!$("trapecioB").value) $("trapecioB").value = datos[datos.length - 1].x;
+      ejecutarTrapecio();
+    }
+    if (metodo === "simpson") {
+      construirSplines();
+      if (!$("simpsonA").value) $("simpsonA").value = datos[0].x;
+      if (!$("simpsonB").value) $("simpsonB").value = datos[datos.length - 1].x;
+      ejecutarSimpson();
+    }
+    if (metodo === "euler") ejecutarEuler();
+    if (metodo === "rk4") ejecutarRk4();
   });
 });
 
@@ -248,17 +408,27 @@ document.querySelectorAll(".method-card").forEach(boton => {
 ========================= */
 
 function lagrange(x) {
+  const n = datos.length;
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(x - datos[i].x) < 1e-12) return datos[i].y;
+  }
+
+  let subconjunto = datos;
+  if (n > 15) {
+    subconjunto = [...datos]
+      .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))
+      .slice(0, 10)
+      .sort((a, b) => a.x - b.x);
+  }
+
   let total = 0;
-
-  for (let i = 0; i < datos.length; i++) {
-    let termino = datos[i].y;
-
-    for (let j = 0; j < datos.length; j++) {
+  for (let i = 0; i < subconjunto.length; i++) {
+    let termino = subconjunto[i].y;
+    for (let j = 0; j < subconjunto.length; j++) {
       if (i !== j) {
-        termino *= (x - datos[j].x) / (datos[i].x - datos[j].x);
+        termino *= (x - subconjunto[j].x) / (subconjunto[i].x - subconjunto[j].x);
       }
     }
-
     total += termino;
   }
 
@@ -271,19 +441,18 @@ function mostrarPolinomioLagrange() {
 
   const titulo = document.createElement("div");
   titulo.className = "formula-item";
-  titulo.textContent = `P(x) = Σ yᵢ Lᵢ(x), con ${datos.length} puntos; grado máximo ${datos.length - 1}.`;
+  titulo.textContent = datos.length > 15
+    ? `Interpolación de Lagrange por ventana local (10 nodos cercanos de ${datos.length} puntos para evitar oscilaciones extremas).`
+    : `P(x) = Σ yᵢ Lᵢ(x), con ${datos.length} puntos; grado máximo ${datos.length - 1}.`;
   contenedor.appendChild(titulo);
 
-  datos.forEach((p, i) => {
+  const muestra = datos.slice(0, Math.min(datos.length, 8));
+  muestra.forEach((p, i) => {
     let factores = "";
-
-    for (let j = 0; j < datos.length; j++) {
+    for (let j = 0; j < muestra.length; j++) {
       if (i === j) continue;
-
-      const otro = datos[j].x;
-      factores += ` · (x − (${fmt(otro)}) ) / (${fmt(p.x)} − (${fmt(otro)}))`;
+      factores += ` · (x − ${fmt(muestra[j].x)}) / (${fmt(p.x)} − ${fmt(muestra[j].x)})`;
     }
-
     const item = document.createElement("div");
     item.className = "formula-item";
     item.textContent = `T${i}(x) = ${fmt(p.y)}${factores}`;
@@ -302,12 +471,12 @@ function ejecutarLagrange() {
     const y = lagrange(x);
     mensaje(
       "resultadoLagrange",
-      `Para el tiempo t = ${fmt(x)}, la frecuencia interpolada es f(t) ≈ ${fmt(y)}.`
+      `Para t = ${fmt(x)}, el valor interpolado es f(t) ≈ ${fmt(y)}.`
     );
   } else {
     mensaje(
       "resultadoLagrange",
-      "Ingresa un tiempo para estimar su frecuencia. El polinomio ya está construido."
+      "Ingresa un tiempo t arriba para estimar su valor interpolado."
     );
   }
 
@@ -333,21 +502,26 @@ function dibujarGraficaLagrange() {
     data: {
       datasets: [
         {
-          label: "Polinomio de Lagrange",
+          label: "Interpolación de Lagrange",
           data: curva,
           showLine: true,
           pointRadius: 0,
+          borderColor: COLORES.guinda,
+          backgroundColor: COLORES.guinda,
           borderWidth: 2
         },
         {
-          label: "Datos experimentales",
+          label: "Datos originales (X, Y)",
           data: datos,
-          pointRadius: 5,
-          showLine: false
+          pointRadius: 4,
+          showLine: false,
+          borderColor: COLORES.marino,
+          backgroundColor: COLORES.dorado,
+          borderWidth: 1.5
         }
       ]
     },
-    options: opcionesGrafica("Tiempo", "Frecuencia")
+    options: opcionesGrafica("X (Tiempo)", "Y (Frecuencia)")
   });
 }
 
@@ -418,10 +592,11 @@ function construirSplines() {
 }
 
 function indiceSpline(x) {
-  if (x < datos[0].x || x > datos[datos.length - 1].x) return -1;
+  const eps = 1e-12;
+  if (x < datos[0].x - eps || x > datos[datos.length - 1].x + eps) return -1;
 
   for (let i = 0; i < splinesActuales.length; i++) {
-    if (x >= splinesActuales[i].x0 && x <= splinesActuales[i].x1) {
+    if (x >= splinesActuales[i].x0 - eps && x <= splinesActuales[i].x1 + eps) {
       return i;
     }
   }
@@ -467,13 +642,12 @@ function ejecutarSplines() {
       const i = indiceSpline(x);
       mensaje(
         "resultadoSpline",
-        `Para t = ${fmt(x)}, la frecuencia estimada es f(t) ≈ ${fmt(y)}. ` +
-        `Se utilizó el tramo S${i + 1}, entre ${fmt(splinesActuales[i].x0)} y ${fmt(splinesActuales[i].x1)}.`
+        `Para t = ${fmt(x)}, el valor estimado es f(t) ≈ ${fmt(y)} (Tramo S${i + 1}: [${fmt(splinesActuales[i].x0)}, ${fmt(splinesActuales[i].x1)}]).`
       );
     } else {
       mensaje(
         "resultadoSpline",
-        `Se calcularon ${splinesActuales.length} tramos cúbicos. Ingresa un tiempo para estimar la frecuencia.`
+        `Se calcularon ${splinesActuales.length} tramos cúbicos. Ingresa un tiempo t arriba para estimar el valor.`
       );
     }
 
@@ -491,7 +665,7 @@ function dibujarGraficaSpline() {
   const curva = [];
 
   splinesActuales.forEach(s => {
-    const pasos = 60;
+    const pasos = 40;
     for (let j = 0; j <= pasos; j++) {
       const x = s.x0 + (s.x1 - s.x0) * j / pasos;
       curva.push({ x, y: evaluarSplineEnTramo(s, x) });
@@ -507,17 +681,22 @@ function dibujarGraficaSpline() {
           data: curva,
           showLine: true,
           pointRadius: 0,
+          borderColor: COLORES.guinda,
+          backgroundColor: COLORES.guinda,
           borderWidth: 2
         },
         {
-          label: "Datos experimentales",
+          label: "Datos originales (X, Y)",
           data: datos,
-          pointRadius: 5,
-          showLine: false
+          pointRadius: 4,
+          showLine: false,
+          borderColor: COLORES.marino,
+          backgroundColor: COLORES.dorado,
+          borderWidth: 1.5
         }
       ]
     },
-    options: opcionesGrafica("Tiempo", "Frecuencia")
+    options: opcionesGrafica("X (Tiempo)", "Y (Frecuencia)")
   });
 }
 
@@ -527,6 +706,7 @@ function dibujarGraficaSpline() {
 
 function prepararIntervalos() {
   const select = $("intervaloBiseccion");
+  if (!select) return;
   select.replaceChildren();
 
   if (datos.length < 2) {
@@ -589,9 +769,7 @@ function ejecutarBiseccion() {
     } else if (fa * fb > 0) {
       mensaje(
         "resultadoBiseccion",
-        `No hay cambio de signo en el intervalo seleccionado. ` +
-        `g(a) = ${fmt(fa)} y g(b) = ${fmt(fb)}. ` +
-        `Prueba otra frecuencia objetivo o selecciona otro intervalo.`,
+        `No hay cambio de signo en [${fmt(a)}, ${fmt(b)}] (g(a) = ${fmt(fa)}, g(b) = ${fmt(fb)}). Prueba otra frecuencia objetivo o cambia el intervalo.`,
         true
       );
       $("tablaIteraciones").innerHTML =
@@ -631,10 +809,7 @@ function ejecutarBiseccion() {
     } else {
       mensaje(
         "resultadoBiseccion",
-        `Tiempo aproximado: t ≈ ${fmt(raiz)}. ` +
-        `Frecuencia objetivo: ${fmt(objetivo)}. ` +
-        `Frecuencia estimada por el spline: ${fmt(spline(raiz))}. ` +
-        `Iteraciones: ${iteracion}.`
+        `Tiempo aproximado: t ≈ ${fmt(raiz)} | Frecuencia objetivo: ${fmt(objetivo)} | Iteraciones: ${iteracion}.`
       );
     }
 
@@ -677,25 +852,28 @@ function dibujarGraficaBiseccion(objetivo, raiz = null) {
 
   const curvas = [];
   splinesActuales.forEach(s => {
-    for (let j = 0; j <= 50; j++) {
-      const x = s.x0 + (s.x1 - s.x0) * j / 50;
+    for (let j = 0; j <= 30; j++) {
+      const x = s.x0 + (s.x1 - s.x0) * j / 30;
       curvas.push({ x, y: evaluarSplineEnTramo(s, x) });
     }
   });
 
   const datasets = [
     {
-      label: "Frecuencia estimada por splines",
+      label: "Frecuencia estimada (Splines)",
       data: curvas,
       showLine: true,
       pointRadius: 0,
+      borderColor: COLORES.guinda,
       borderWidth: 2
     },
     {
-      label: "Datos experimentales",
+      label: "Datos originales (X, Y)",
       data: datos,
       showLine: false,
-      pointRadius: 5
+      pointRadius: 4,
+      borderColor: COLORES.marino,
+      backgroundColor: COLORES.dorado
     }
   ];
 
@@ -708,6 +886,7 @@ function dibujarGraficaBiseccion(objetivo, raiz = null) {
       ],
       showLine: true,
       pointRadius: 0,
+      borderColor: COLORES.marino,
       borderDash: [6, 5],
       borderWidth: 2
     });
@@ -718,57 +897,495 @@ function dibujarGraficaBiseccion(objetivo, raiz = null) {
       label: "Tiempo encontrado",
       data: [{ x: raiz, y: spline(raiz) }],
       showLine: false,
-      pointRadius: 7
+      pointRadius: 7,
+      borderColor: COLORES.verde,
+      backgroundColor: COLORES.verde
     });
   }
 
   graficaBiseccion = new Chart($("graficaBiseccion"), {
     type: "scatter",
     data: { datasets },
-    options: opcionesGrafica("Tiempo", "Frecuencia")
+    options: opcionesGrafica("X (Tiempo)", "Y (Frecuencia)")
   });
 }
 
 /* =========================
-   CONFIGURACIÓN DE GRÁFICAS
+   DIFERENCIAS CENTRADAS
 ========================= */
 
-function opcionesGrafica(xLabel, yLabel) {
+function ejecutarDerivada() {
+  if (datos.length < 2) return;
+
+  try {
+    construirSplines();
+    const xmin = datos[0].x;
+    const xmax = datos[datos.length - 1].x;
+
+    let t = numero($("tiempoDerivada").value);
+    const h = numero($("pasoDerivada").value);
+
+    if (!Number.isFinite(t)) {
+      t = (xmin + xmax) / 2;
+      $("tiempoDerivada").value = fmt(t);
+    }
+
+    if (!Number.isFinite(h) || h <= 0) {
+      mensaje("resultadoDerivada", "El paso h debe ser mayor que cero.", true);
+      return;
+    }
+
+    if (t - h < xmin || t + h > xmax) {
+      mensaje(
+        "resultadoDerivada",
+        `t − h y t + h deben estar dentro de [${fmt(xmin)}, ${fmt(xmax)}]. Reduce h o cambia t.`,
+        true
+      );
+      return;
+    }
+
+    const fMas = spline(t + h);
+    const fMenos = spline(t - h);
+    const derivadaEnT = (fMas - fMenos) / (2 * h);
+    const ft = spline(t);
+
+    const serieDerivada = [];
+    for (let i = 0; i < datos.length; i++) {
+      const xi = datos[i].x;
+      let df;
+      if (i === 0) {
+        df = (datos[1].y - datos[0].y) / (datos[1].x - datos[0].x);
+      } else if (i === datos.length - 1) {
+        df = (datos[i].y - datos[i - 1].y) / (datos[i].x - datos[i - 1].x);
+      } else {
+        df = (datos[i + 1].y - datos[i - 1].y) / (datos[i + 1].x - datos[i - 1].x);
+      }
+      serieDerivada.push({ x: xi, y: df });
+    }
+
+    mensaje(
+      "resultadoDerivada",
+      `En t = ${fmt(t)} (h = ${fmt(h)}): f(t) ≈ ${fmt(ft)} | Derivada f'(t) ≈ ${fmt(derivadaEnT)}.`
+    );
+
+    dibujarGraficaDerivada(serieDerivada, t, derivadaEnT);
+  } catch (e) {
+    mensaje("resultadoDerivada", e.message, true);
+  }
+}
+
+$("calcularDerivada").addEventListener("click", ejecutarDerivada);
+
+function dibujarGraficaDerivada(serieDerivada, tEvaluado, derivadaEnT) {
+  destruirGrafica("graficaDerivada");
+
+  graficaDerivada = new Chart($("graficaDerivada"), {
+    type: "scatter",
+    data: {
+      datasets: [
+        {
+          label: "Datos Originales f(x)",
+          data: datos,
+          showLine: true,
+          pointRadius: 3.5,
+          borderColor: COLORES.guinda,
+          backgroundColor: COLORES.guinda,
+          borderWidth: 2
+        },
+        {
+          label: "Derivada f'(x)",
+          data: serieDerivada,
+          showLine: true,
+          borderDash: [5, 4],
+          pointRadius: 3.5,
+          borderColor: COLORES.verde,
+          backgroundColor: COLORES.verde,
+          borderWidth: 2
+        },
+        {
+          label: "Punto evaluado f'(t)",
+          data: [{ x: tEvaluado, y: derivadaEnT }],
+          showLine: false,
+          pointRadius: 7,
+          borderColor: COLORES.marino,
+          backgroundColor: COLORES.dorado,
+          borderWidth: 2
+        }
+      ]
+    },
+    options: opcionesGrafica("X (Tiempo)", "Y (Frecuencia) / Derivada")
+  });
+}
+
+/* =========================
+   MÉTODO DEL TRAPECIO
+========================= */
+
+function ejecutarTrapecio() {
+  if (datos.length < 2) return;
+
+  try {
+    construirSplines();
+    const xmin = datos[0].x;
+    const xmax = datos[datos.length - 1].x;
+
+    const a = numero($("trapecioA").value);
+    const b = numero($("trapecioB").value);
+    const n = Math.floor(numero($("trapecioN").value));
+
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a >= b) {
+      mensaje("resultadoTrapecio", "Ingresa límites válidos con a < b.", true);
+      return;
+    }
+    if (a < xmin || b > xmax) {
+      mensaje("resultadoTrapecio", `Los límites deben estar dentro de [${fmt(xmin)}, ${fmt(xmax)}].`, true);
+      return;
+    }
+    if (!Number.isInteger(n) || n < 1) {
+      mensaje("resultadoTrapecio", "El número de subintervalos n debe ser un entero ≥ 1.", true);
+      return;
+    }
+
+    const h = (b - a) / n;
+    let suma = spline(a) + spline(b);
+    const puntosTrapecio = [{ x: a, y: spline(a) }];
+
+    for (let i = 1; i < n; i++) {
+      const xi = a + i * h;
+      const yi = spline(xi);
+      suma += 2 * yi;
+      puntosTrapecio.push({ x: xi, y: yi });
+    }
+    puntosTrapecio.push({ x: b, y: spline(b) });
+
+    const integral = (h / 2) * suma;
+
+    mensaje(
+      "resultadoTrapecio",
+      `Integral aproximada por Trapecio en [${fmt(a)}, ${fmt(b)}] con n = ${n} (h = ${fmt(h)}): ∫ f(t) dt ≈ ${fmt(integral)}.`
+    );
+
+    dibujarGraficaTrapecio(puntosTrapecio);
+  } catch (e) {
+    mensaje("resultadoTrapecio", e.message, true);
+  }
+}
+
+$("calcularTrapecio").addEventListener("click", ejecutarTrapecio);
+
+function dibujarGraficaTrapecio(puntosTrapecio) {
+  destruirGrafica("graficaTrapecio");
+
+  const curva = [];
+  splinesActuales.forEach(s => {
+    for (let j = 0; j <= 30; j++) {
+      const x = s.x0 + (s.x1 - s.x0) * j / 30;
+      curva.push({ x, y: evaluarSplineEnTramo(s, x) });
+    }
+  });
+
+  graficaTrapecio = new Chart($("graficaTrapecio"), {
+    type: "scatter",
+    data: {
+      datasets: [
+        {
+          label: "Curva f(t)",
+          data: curva,
+          showLine: true,
+          pointRadius: 0,
+          borderColor: COLORES.marino,
+          borderWidth: 2
+        },
+        {
+          label: "Área aproximada (Trapecios)",
+          data: puntosTrapecio,
+          showLine: true,
+          fill: true,
+          borderColor: COLORES.guinda,
+          backgroundColor: COLORES.guindaSuave,
+          pointRadius: 4,
+          borderWidth: 2
+        }
+      ]
+    },
+    options: opcionesGrafica("X (Tiempo)", "Y (Frecuencia)")
+  });
+}
+
+/* =========================
+   REGLA DE SIMPSON 1/3
+========================= */
+
+function ejecutarSimpson() {
+  if (datos.length < 2) return;
+
+  try {
+    construirSplines();
+    const xmin = datos[0].x;
+    const xmax = datos[datos.length - 1].x;
+
+    const a = numero($("simpsonA").value);
+    const b = numero($("simpsonB").value);
+    const n = Math.floor(numero($("simpsonN").value));
+
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a >= b) {
+      mensaje("resultadoSimpson", "Ingresa límites válidos con a < b.", true);
+      return;
+    }
+    if (a < xmin || b > xmax) {
+      mensaje("resultadoSimpson", `Los límites deben estar dentro de [${fmt(xmin)}, ${fmt(xmax)}].`, true);
+      return;
+    }
+    if (!Number.isInteger(n) || n < 2 || n % 2 !== 0) {
+      mensaje("resultadoSimpson", "Para Simpson 1/3, n debe ser un número entero par ≥ 2.", true);
+      return;
+    }
+
+    const h = (b - a) / n;
+    let suma = spline(a) + spline(b);
+    const puntos = [{ x: a, y: spline(a) }];
+
+    for (let i = 1; i < n; i++) {
+      const xi = a + i * h;
+      const yi = spline(xi);
+      suma += (i % 2 === 0 ? 2 : 4) * yi;
+      puntos.push({ x: xi, y: yi });
+    }
+    puntos.push({ x: b, y: spline(b) });
+
+    const integral = (h / 3) * suma;
+
+    mensaje(
+      "resultadoSimpson",
+      `Integral aproximada por Simpson 1/3 en [${fmt(a)}, ${fmt(b)}] con n = ${n} (h = ${fmt(h)}): ∫ f(t) dt ≈ ${fmt(integral)}.`
+    );
+
+    dibujarGraficaSimpson(puntos);
+  } catch (e) {
+    mensaje("resultadoSimpson", e.message, true);
+  }
+}
+
+$("calcularSimpson").addEventListener("click", ejecutarSimpson);
+
+function dibujarGraficaSimpson(puntos) {
+  destruirGrafica("graficaSimpson");
+
+  const curva = [];
+  splinesActuales.forEach(s => {
+    for (let j = 0; j <= 30; j++) {
+      const x = s.x0 + (s.x1 - s.x0) * j / 30;
+      curva.push({ x, y: evaluarSplineEnTramo(s, x) });
+    }
+  });
+
+  graficaSimpson = new Chart($("graficaSimpson"), {
+    type: "scatter",
+    data: {
+      datasets: [
+        {
+          label: "Curva f(t)",
+          data: curva,
+          showLine: true,
+          pointRadius: 0,
+          borderColor: COLORES.guinda,
+          borderWidth: 2
+        },
+        {
+          label: "Nodos de Simpson 1/3",
+          data: puntos,
+          showLine: true,
+          fill: true,
+          backgroundColor: COLORES.guindaSuave,
+          pointRadius: 4.5,
+          borderColor: COLORES.marino,
+          borderWidth: 1.5
+        }
+      ]
+    },
+    options: opcionesGrafica("X (Tiempo)", "Y (Frecuencia)")
+  });
+}
+
+/* =========================
+   UTILIDAD PARA LEER f(t, y)
+========================= */
+
+function crearFuncionEdo(expresion, tPrueba, yPrueba) {
+  const limpia = expresion.trim().replace(/\^/g, "**");
+  if (!limpia) throw new Error("Ingresa una ecuación para dy/dt = f(t, y).");
+
+  const fn = new Function("t", "y", `with (Math) { return (${limpia}); }`);
+  const prueba = fn(tPrueba, yPrueba);
+
+  if (!Number.isFinite(prueba)) {
+    throw new Error("La ecuación no devuelve un valor numérico válido en el punto inicial.");
+  }
+  return fn;
+}
+
+/* =========================
+   MÉTODO DE EULER
+========================= */
+
+function ejecutarEuler() {
+  const expr = $("eulerFuncion").value;
+  const t0 = numero($("eulerT0").value);
+  const y0 = numero($("eulerY0").value);
+  const tmax = numero($("eulerTmax").value);
+  const h = numero($("eulerH").value);
+
+  if (
+    !Number.isFinite(t0) || !Number.isFinite(y0) || !Number.isFinite(tmax) ||
+    !Number.isFinite(h) || h <= 0 || tmax <= t0
+  ) {
+    mensaje("resultadoEuler", "Revisa los parámetros (h > 0 y t_max > t₀).", true);
+    return;
+  }
+
+  try {
+    const f = crearFuncionEdo(expr, t0, y0);
+    const pasos = Math.min(Math.round((tmax - t0) / h), 1000);
+
+    let t = t0;
+    let y = y0;
+    const serie = [{ x: t, y }];
+    const filas = [[0, t, y]];
+
+    for (let i = 1; i <= pasos; i++) {
+      y = y + h * f(t, y);
+      t = t0 + i * h;
+      if (!Number.isFinite(y)) {
+        throw new Error("La solución divergió. Prueba con un paso h más pequeño.");
+      }
+      serie.push({ x: t, y });
+      filas.push([i, t, y]);
+    }
+
+    const ult = filas[filas.length - 1];
+    mensaje("resultadoEuler", `Euler en t = ${fmt(ult[1])}: y(t) ≈ ${fmt(ult[2])} (en ${pasos} pasos).`);
+    llenarTablaEdo("tablaEuler", filas);
+    dibujarGraficaEdoSimple("graficaEuler", "Método de Euler", serie, COLORES.guinda);
+  } catch (e) {
+    mensaje("resultadoEuler", e.message, true);
+  }
+}
+
+$("calcularEuler").addEventListener("click", ejecutarEuler);
+
+/* =========================
+   RUNGE-KUTTA (RK4)
+========================= */
+
+function ejecutarRk4() {
+  const expr = $("rk4Funcion").value;
+  const t0 = numero($("rk4T0").value);
+  const y0 = numero($("rk4Y0").value);
+  const tmax = numero($("rk4Tmax").value);
+  const h = numero($("rk4H").value);
+
+  if (
+    !Number.isFinite(t0) || !Number.isFinite(y0) || !Number.isFinite(tmax) ||
+    !Number.isFinite(h) || h <= 0 || tmax <= t0
+  ) {
+    mensaje("resultadoRk4", "Revisa los parámetros (h > 0 y t_max > t₀).", true);
+    return;
+  }
+
+  try {
+    const f = crearFuncionEdo(expr, t0, y0);
+    const pasos = Math.min(Math.round((tmax - t0) / h), 1000);
+
+    let t = t0;
+    let y = y0;
+    const serie = [{ x: t, y }];
+    const filas = [[0, t, y]];
+
+    for (let i = 1; i <= pasos; i++) {
+      const k1 = f(t, y);
+      const k2 = f(t + 0.5 * h, y + 0.5 * h * k1);
+      const k3 = f(t + 0.5 * h, y + 0.5 * h * k2);
+      const k4 = f(t + h, y + h * k3);
+      y = y + (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+      t = t0 + i * h;
+
+      if (!Number.isFinite(y)) {
+        throw new Error("La solución divergió. Prueba con un paso h más pequeño.");
+      }
+      serie.push({ x: t, y });
+      filas.push([i, t, y]);
+    }
+
+    const ult = filas[filas.length - 1];
+    mensaje("resultadoRk4", `RK4 en t = ${fmt(ult[1])}: y(t) ≈ ${fmt(ult[2])} (en ${pasos} pasos).`);
+    llenarTablaEdo("tablaRk4", filas);
+    dibujarGraficaEdoSimple("graficaRk4", "Runge-Kutta (RK4)", serie, COLORES.verde);
+  } catch (e) {
+    mensaje("resultadoRk4", e.message, true);
+  }
+}
+
+$("calcularRk4").addEventListener("click", ejecutarRk4);
+
+/* =========================
+   FUNCIONES AUXILIARES EDO Y GRÁFICAS
+========================= */
+
+function llenarTablaEdo(idTabla, filas) {
+  const tbody = $(idTabla);
+  if (!tbody) return;
+  tbody.replaceChildren();
+  filas.forEach(f => {
+    const tr = document.createElement("tr");
+    f.forEach((val, i) => {
+      const td = document.createElement("td");
+      td.textContent = i === 0 ? String(val) : fmt(val);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function dibujarGraficaEdoSimple(idCanvas, etiqueta, serie, color) {
+  destruirGrafica(idCanvas);
+  const chart = new Chart($(idCanvas), {
+    type: "scatter",
+    data: {
+      datasets: [{
+        label: etiqueta,
+        data: serie,
+        showLine: true,
+        pointRadius: 3,
+        borderColor: color,
+        backgroundColor: color,
+        borderWidth: 2
+      }]
+    },
+    options: opcionesGrafica("Tiempo (s)", "y(t)")
+  });
+  if (idCanvas === "graficaEuler") graficaEuler = chart;
+  if (idCanvas === "graficaRk4") graficaRk4 = chart;
+}
+
+function opcionesGrafica(ejex, ejey) {
   return {
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
       mode: "nearest",
+      axis: "x",
       intersect: false
     },
-    plugins: {
-      legend: {
-        position: "bottom"
-      },
-      tooltip: {
-        callbacks: {
-          label: ctx =>
-            `(${fmt(ctx.parsed.x)}, ${fmt(ctx.parsed.y)})`
-        }
-      }
-    },
     scales: {
-      x: {
-        type: "linear",
-        title: {
-          display: true,
-          text: xLabel
-        }
-      },
-      y: {
-        title: {
-          display: true,
-          text: yLabel
-        }
-      }
+      x: { title: { display: true, text: ejex } },
+      y: { title: { display: true, text: ejey } }
     }
   };
 }
 
-/* Inicializar interfaz */
-prepararIntervalos();
+// Carga automática al seleccionar el archivo Excel o CSV
+$("archivoExcel").addEventListener("change", () => {
+  if ($("archivoExcel").files.length > 0) {
+    $("cargarExcel").click();
+  }
+});
