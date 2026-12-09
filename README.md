@@ -128,6 +128,7 @@ La aplicación permite cargar archivos Excel y utilizar tres métodos numéricos
 
 - [Primer avance](documentacion/Primer_Avance_Caja_Musical.docx)
 - [Informe de frecuencias y métodos numéricos](documentacion/Proyecto_Frecuencia_Metodos_Numericos%20f.docx)
+- .[Informe final del proyecto](documentacion/informe final de Proyecto_Frecuencia_Metodos_Numericos.docx).
 
 ## Evidencias experimentales
 
