@@ -21,13 +21,13 @@ Implementar una alarma modulada basada en el temporizador NE555, aplicando méto
 
 **Objetivos específicos**
 
--Implementar un circuito electrónico utilizando el temporizador NE555.
--Obtener mediciones experimentales de frecuencia mediante un espectrograma.
--Calcular las frecuencias teóricas para diferentes valores de resistencia.
--Aplicar interpolación polinómica de Lagrange.
--Construir splines cúbicos naturales para representar la evolución de la frecuencia respecto al tiempo.
--Comparar los resultados teóricos, experimentales e interpolados.
--Analizar las diferencias entre el comportamiento teórico y experimental del circuito.
+- Implementar un circuito electrónico utilizando el temporizador NE555.
+- Obtener mediciones experimentales de frecuencia mediante un espectrograma.
+- Calcular las frecuencias teóricas para diferentes valores de resistencia.
+- Aplicar interpolación polinómica de Lagrange.
+- Construir splines cúbicos naturales para representar la evolución de la frecuencia respecto al tiempo.
+- Comparar los resultados teóricos, experimentales e interpolados.
+- Analizar las diferencias entre el comportamiento teórico y experimental del circuito.
 
 ## 3. Fundamento teórico
 
@@ -52,10 +52,10 @@ Las variables estudiadas son:
 -Variable dependiente: frecuencia (Hz).
 
 Resultados experimentales:
--Frecuencia mínima = 1415 Hz
--Frecuencia máxima = 1791 Hz
--Frecuencia promedio ≈ 1637 Hz
--Cantidad de puntos = 105
+- Frecuencia mínima = 1415 Hz
+- Frecuencia máxima = 1791 Hz
+- Frecuencia promedio ≈ 1637 Hz
+- Cantidad de puntos = 105
 A partir de las mediciones se observa que la frecuencia cambia a lo largo del tiempo y presenta un patrón que se repite aproximadamente cada 15 segundos.
 
 ## 4. Métodos numéricos
