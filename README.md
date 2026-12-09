@@ -4,6 +4,11 @@
 **Facultad de Ingeniería Eléctrica y Electrónica**  
 **Curso:** Métodos Numéricos  
 **Docente:** Josue Miranda
+**Integrantes:** 
+- Estrada Olano Diego Ramiro
+- Juarez Poccori Jordy Slayter
+- Curi Cule Maria Fernanda
+- Ascue Rivas Jorge Luis
 
 ## 1. Descripción del proyecto
 
