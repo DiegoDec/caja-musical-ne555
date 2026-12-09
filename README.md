@@ -7,24 +7,27 @@
 
 ## 1. Descripción del proyecto
 
-El presente proyecto consiste en la implementación de una caja musical utilizando el circuito integrado NE555 en configuración astable, capaz de generar señales eléctricas periódicas cuya frecuencia depende de los valores de resistencia y capacitancia utilizados.
+El presente proyecto consiste en la implementación de una alarma modulada utilizando el circuito integrado NE555 en configuración astable, capaz de generar señales eléctricas periódicas cuya frecuencia varía mediante el circuito de control.
 
-El proyecto integra conceptos de electrónica y métodos numéricos mediante el análisis de frecuencias teóricas y experimentales, empleando técnicas de interpolación y búsqueda de raíces.
+El proyecto integra conceptos de electrónica y métodos numéricos mediante el análisis de frecuencias teóricas y experimentales. Para ello, se utilizan mediciones obtenidas de un espectrograma y se aplican técnicas de interpolación polinómica de Lagrange y splines cúbicos naturales.
+
+El objetivo es estudiar el comportamiento de la frecuencia en función del tiempo y representar matemáticamente su variación a partir de los datos experimentales.
 
 ## 2. Objetivos
 
 **Objetivo general**
 
-Diseñar e implementar una caja musical basada en el temporizador NE555, aplicando métodos numéricos para analizar la variación de su frecuencia.
+Implementar una alarma modulada basada en el temporizador NE555, aplicando métodos numéricos para analizar y aproximar la variación de su frecuencia.
 
 **Objetivos específicos**
 
-- Implementar un circuito electrónico con NE555.
-- Obtener mediciones experimentales de frecuencia.
-- Calcular frecuencias teóricas.
-- Aplicar interpolación de Lagrange y splines cúbicos.
-- Utilizar el método de bisección para estimar resistencias asociadas a una frecuencia objetivo.
-- Comparar resultados teóricos, experimentales y numéricos.
+-Implementar un circuito electrónico utilizando el temporizador NE555.
+-Obtener mediciones experimentales de frecuencia mediante un espectrograma.
+-Calcular las frecuencias teóricas para diferentes valores de resistencia.
+-Aplicar interpolación polinómica de Lagrange.
+-Construir splines cúbicos naturales para representar la evolución de la frecuencia respecto al tiempo.
+-Comparar los resultados teóricos, experimentales e interpolados.
+-Analizar las diferencias entre el comportamiento teórico y experimental del circuito.
 
 ## 3. Fundamento teórico
 
@@ -40,6 +43,21 @@ Donde:
 - R1 y R2: resistencias en ohmios.
 - C: capacitancia en faradios.
 
+## Mediciones experimentales
+Se obtuvieron mediciones de frecuencia en distintos instantes de tiempo mediante el análisis del espectrograma generado por el circuito.
+
+Las variables estudiadas son:
+
+-Variable independiente: tiempo (s).
+-Variable dependiente: frecuencia (Hz).
+
+Resultados experimentales:
+-Frecuencia mínima = 1415 Hz
+-Frecuencia máxima = 1791 Hz
+-Frecuencia promedio ≈ 1637 Hz
+-Cantidad de puntos = 105
+A partir de las mediciones se observa que la frecuencia cambia a lo largo del tiempo y presenta un patrón que se repite aproximadamente cada 15 segundos.
+
 ## 4. Métodos numéricos
 
 **Interpolación de Lagrange:** permite estimar frecuencias para valores de resistencia intermedios a partir de mediciones conocidas.
@@ -47,6 +65,19 @@ Donde:
 **Splines cúbicos:** permiten construir una curva suave por tramos que represente la relación entre resistencia y frecuencia.
 
 **Método de bisección:** permite aproximar una resistencia asociada a una frecuencia objetivo, utilizando una función interpolada y un intervalo adecuado.
+
+## Comparación entre resultados teóricos y experimentales
+Con los valores originales del circuito (R2 = 10 kΩ, R3 = 100 kΩ y C1 = 0.01 µF), se obtiene una frecuencia teórica aproximada de:
+
+[
+f=685.71\ Hz
+]
+
+Sin embargo, el análisis del espectrograma presenta frecuencias entre 1415 Hz y 1791 Hz, con un promedio aproximado de 1637 Hz.
+
+Esta diferencia indica que el comportamiento experimental no coincide con la frecuencia calculada utilizando únicamente los valores nominales originales.
+
+Por ello, es necesario revisar la configuración real del circuito, el mecanismo de variación y las condiciones de medición antes de atribuir la diferencia a una sola causa.
 
 ## 5. Prototipo web
 
@@ -135,6 +166,10 @@ La aplicación permite cargar archivos Excel y utilizar tres métodos numéricos
 - [Espectrograma de frecuencias](imagenes/espectrograma.jpeg)
 - [Video del funcionamiento](imagenes/funcionamiento_ne555.mp4)
 
-## Estado del proyecto
+## Conclusión
 
-El prototipo físico y la aplicación web han sido implementados. Se realizaron pruebas de funcionamiento de los tres métodos numéricos con las mediciones experimentales. La verificación matemática completa de los resultados queda sujeta a revisión.
+El proyecto permitió integrar conocimientos de electrónica y métodos numéricos mediante la implementación de una alarma modulada con el circuito NE555.
+
+A partir de las mediciones experimentales se aplicaron los métodos de interpolación de Lagrange y splines cúbicos naturales para aproximar la relación entre frecuencia y tiempo.
+
+De esta manera, se demuestra la utilidad de los métodos numéricos para analizar datos experimentales y representar matemáticamente el comportamiento de un sistema electrónico.
