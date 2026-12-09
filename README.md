@@ -1,4 +1,4 @@
-# Caja Musical con NE555
+# ALARMA MODULADA CON OSCILADOR NE555
 
 **Universidad Nacional Mayor de San Marcos (UNMSM)**  
 **Facultad de Ingeniería Eléctrica y Electrónica**  
