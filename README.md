@@ -4,6 +4,7 @@
 **Facultad de Ingeniería Eléctrica y Electrónica**  
 **Curso:** Métodos Numéricos  
 **Docente:** Josue Miranda
+
 **Integrantes:** 
 - Estrada Olano Diego Ramiro
 - Juarez Poccori Jordy Slayter
