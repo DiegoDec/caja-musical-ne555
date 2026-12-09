@@ -11,7 +11,7 @@
 - Curi Cule Maria Fernanda
 - Ascue Rivas Jorge Luis
 
-##2026
+## 2026
 
 ## 1. Descripción del proyecto
 
