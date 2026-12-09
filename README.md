@@ -11,6 +11,8 @@
 - Curi Cule Maria Fernanda
 - Ascue Rivas Jorge Luis
 
+##2026
+
 ## 1. Descripción del proyecto
 
 El presente proyecto consiste en la implementación de una alarma modulada utilizando el circuito integrado NE555 en configuración astable, capaz de generar señales eléctricas periódicas cuya frecuencia varía mediante el circuito de control.
