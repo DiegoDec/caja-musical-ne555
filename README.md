@@ -56,7 +56,8 @@ Resultados experimentales:
 - Frecuencia máxima = 1791 Hz
 - Frecuencia promedio ≈ 1637 Hz
 - Cantidad de puntos = 105
-A partir de las mediciones se observa que la frecuencia cambia a lo largo del tiempo y presenta un patrón que se repite aproximadamente cada 15 segundos.
+
+  A partir de las mediciones se observa que la frecuencia cambia a lo largo del tiempo y presenta un patrón que se repite aproximadamente cada 15 segundos.
 
 ## 4. Métodos numéricos
 
